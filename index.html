@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Sports TV</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        body { background-color: #121212; color: white; text-align: center; font-family: Arial; }
+        video { width: 80%; max-width: 800px; margin-top: 20px; border: 2px solid #333; }
+        .match-list { margin-top: 20px; }
+        button { margin: 5px; padding: 10px; cursor: pointer; background: #007bff; color: white; border: none; }
+    </style>
+</head>
+<body>
+    <h2>Live Match Player</h2>
+    <video id="videoPlayer" controls></video>
+    <div class="match-list" id="matchList"></div>
+
+    <script>
+        const video = document.getElementById('videoPlayer');
+        
+        // JSON ফাইল থেকে ম্যাচের তালিকা আনা
+        fetch('matches.json')
+            .then(response => response.json())
+            .then(data => {
+                const matchList = document.getElementById('matchList');
+                data.matches.forEach(match => {
+                    let btn = document.createElement('button');
+                    btn.innerText = match.title;
+                    btn.onclick = () => playStream(match.url);
+                    matchList.appendChild(btn);
+                });
+            });
+
+        // HLS.js দিয়ে ভিডিও প্লে করা
+        function playStream(url) {
+            // এখানে Cloudflare Worker-এর URL যোগ করতে হবে
+            const proxyUrl = `https://your-worker.your-subdomain.workers.dev/?url=${encodeURIComponent(url)}`;
+            
+            if (Hls.isSupported()) {
+                const hls = new Hls();
+                hls.loadSource(proxyUrl);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    video.play();
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = proxyUrl;
+                video.play();
+            }
+        }
+    </script>
+</body>
+</html>
